@@ -211,9 +211,10 @@ export function Workbench({
   useEffect(() => {
     // Reconstructing a saved preview must not send a second cross-tab edit.
     // Read the snapshot because a pending conflict replaces the first render.
-    const { traces, draftPreview } = snapshot().progress;
+    const { traces, draftPreview, candidate } = snapshot().progress;
+    const saved = lab.candidates.find((c) => c.id === candidate)!;
     if (traces[role].length)
-      void play(traces[role], isDev && !!draftPreview, patch, true);
+      void play(traces[role], isDev && !!draftPreview, saved, true);
   }, []);
   useEffect(() => {
     if (expectedInvalid) expectedInputRef.current?.focus();

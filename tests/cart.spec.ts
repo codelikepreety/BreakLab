@@ -196,6 +196,35 @@ test("a conflicted tab restores its own draft preview, not the other tab's", asy
   await expect(quantity).toHaveText("2");
 });
 
+test("a conflicted reviewer tab replays its trace on its own patch", async ({
+  page,
+  context,
+}) => {
+  const reviewer = "/#/lab/coupon-boundary/reviewer";
+  const app = page.getByRole("region", { name: "Coupon desk" });
+  const discount = app.getByText(/^Discount/).locator("b");
+  const evidence = page.getByRole("region", { name: /^Evidence/ });
+  await page.goto(reviewer);
+  await button(page, "SAVE10").click();
+  await expect(evidence).toContainText("1. SAVE10");
+  await button(page, "Apply").click();
+  await expect(discount).toHaveText("₹49.9");
+
+  const other = await context.newPage();
+  await other.goto(reviewer);
+  await other
+    .getByRole("combobox", { name: "Patch" })
+    .selectOption({ label: "Patch B · Shift by one paisa" });
+  await expect(button(page, "Keep this tab")).toBeVisible();
+
+  const roles = page.getByRole("navigation", { name: "Coupon boundary roles" });
+  await roles.getByRole("link", { name: /Tester/ }).click();
+  await roles.getByRole("link", { name: /Reviewer/ }).click();
+  await expect(evidence).toContainText("2. Apply");
+  await expect(app.getByText("Patch A · Shift the threshold")).toBeVisible();
+  await expect(discount).toHaveText("₹49.9");
+});
+
 test("tester as last role invalidates earlier developer credit and keeps the learner in the workbench", async ({
   page,
 }) => {
