@@ -808,6 +808,28 @@ export function Workbench({
     </>
   );
 }
+// Only a panel that scrolls sideways needs a tab stop and a name.
+function Snapshots({ label, text }: { label: string; text: string }) {
+  const ref = useRef<HTMLPreElement>(null);
+  const [scrolls, setScrolls] = useState(false);
+  useLayoutEffect(() => {
+    const el = ref.current!;
+    const measure = () => setScrolls(el.scrollWidth > el.clientWidth);
+    measure();
+    // Also reports the first size when the closed result is opened.
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [text]);
+  return (
+    <pre
+      ref={ref}
+      {...(scrolls && { tabIndex: 0, role: "group", "aria-label": label })}
+    >
+      {text}
+    </pre>
+  );
+}
 function Results({ cases, stale }: { cases: CaseResult[]; stale?: boolean }) {
   return (
     <>
@@ -820,12 +842,15 @@ function Results({ cases, stale }: { cases: CaseResult[]; stale?: boolean }) {
               ? ` · ${c.diff} (actual: ${formatAtPath(c.actual, c.diff)}, expected: ${formatAtPath(c.expected, c.diff)})`
               : ""}
           </summary>
-          <pre>
-            Actual{"\n"}
-            {JSON.stringify(c.actual, null, 2)}
-            {"\n"}Expected{"\n"}
-            {JSON.stringify(c.expected, null, 2)}
-          </pre>
+          <Snapshots
+            label={"Actual and expected state · " + c.title}
+            text={
+              "Actual\n" +
+              JSON.stringify(c.actual, null, 2) +
+              "\nExpected\n" +
+              JSON.stringify(c.expected, null, 2)
+            }
+          />
         </details>
       ))}
     </>
